@@ -1,8 +1,10 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware # <--- IMPORT THIS
 from app.services import extract_text_from_pdf, generate_summary
+from fastapi.staticfiles import StaticFiles # Import this
 
-app = FastAPI(title="AI Document Summarizer")
+# app = FastAPI(title="AI Document Summarizer")
+app = FastAPI()
 
 # <--- ADD THIS BLOCK --->
 # Allow the frontend to talk to this backend
@@ -14,6 +16,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 # <--- END BLOCK --->
+
+# Mount the current directory to serve index.html
+app.mount("/static", StaticFiles(directory="."), name="static")
 
 @app.get("/")
 def health_check():
