@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Summarizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-6">
+
+    <div class="bg-white shadow-xl rounded-lg w-full max-w-2xl overflow-hidden">
+        
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-robot mr-2"></i>AI Summarizer</h1>
+            <p class="text-indigo-200 text-sm mt-1">Upload a PDF to get an instant summary</p>
+        </div>
+
+        <div class="p-8">
+            
+            <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Select Document</label>
+                <div class="flex items-center justify-center w-full">
+                    <label for="file-upload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 mb-2"></i>
+                            <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                            <p class="text-xs text-gray-500">PDF (MAX. 10MB)</p>
+                        </div>
+                        <input id="file-upload" type="file" class="hidden" accept=".pdf" />
+                    </label>
+                </div>
+                <p id="filename-display" class="mt-2 text-sm text-gray-600 text-center font-medium"></p>
+            </div>
+
+            <button onclick="uploadFile()" id="submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded focus:outline-none focus:shadow-outline transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed">
+                Generate Summary
+            </button>
+
+            <div id="error-message" class="hidden mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative"></div>
+
+            <div id="loading-spinner" class="hidden mt-6 text-center">
+                <i class="fa-solid fa-circle-notch fa-spin text-indigo-600 text-4xl"></i>
+                <p class="text-gray-500 mt-2">Reading document & Generating summary...</p>
+            </div>
+
+            <div id="result-section" class="hidden mt-6 bg-gray-50 border border-gray-200 rounded p-4">
+                <h3 class="text-lg font-bold text-gray-800 mb-2 border-b pb-2">Summary</h3>
+                <div id="summary-text" class="text-gray-700 leading-relaxed whitespace-pre-wrap text-sm"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-upload');
+        const fileNameDisplay = document.getElementById('filename-display');
+        const submitBtn = document.getElementById('submit-btn');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const resultSection = document.getElementById('result-section');
+        const summaryText = document.getElementById('summary-text');
+        const errorMsg = document.getElementById('error-message');
+
+        // Show filename when selected
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                fileNameDisplay.textContent = "Selected: " + e.target.files[0].name;
+            }
+        });
+
+        async function uploadFile() {
+            const file = fileInput.files[0];
+            
+            // 1. Basic Validation
+            if (!file) {
+                showError("Please select a PDF file first.");
+                return;
+            }
+
+            // 2. Reset UI
+            hideError();
+            resultSection.classList.add('hidden');
+            loadingSpinner.classList.remove('hidden');
+            submitBtn.disabled = true;
+
+            // 3. Prepare Form Data
+            const formData = new FormData();
+            formData.append("file", file);
+
+            try {
+                // 4. Send Request
+                const response = await fetch('http://127.0.0.1:8000/summarize', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || "Upload failed");
+                }
+
+                const data = await response.json();
+
+                // 5. Update UI with Success
+                summaryText.textContent = data.summary;
+                resultSection.classList.remove('hidden');
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                loadingSpinner.classList.add('hidden');
+                submitBtn.disabled = false;
+            }
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.remove('hidden');
+        }
+
+        function hideError() {
+            errorMsg.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
